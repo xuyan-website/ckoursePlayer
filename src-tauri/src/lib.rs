@@ -106,6 +106,7 @@ pub fn run() {
             commands::update_section_title,
             commands::delete_section,
             commands::batch_replace_section_videos,
+            commands::add_lessons_to_section,
             commands::add_section,
             commands::add_section_from_folder,
             commands::update_course_folder_path,

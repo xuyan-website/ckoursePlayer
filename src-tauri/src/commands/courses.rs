@@ -255,6 +255,58 @@ pub fn reorder_lessons(
 }
 
 #[tauri::command]
+pub async fn add_lessons_to_section(
+    state: tauri::State<'_, DbState>,
+    section_id: i64,
+    video_paths: Vec<String>,
+) -> Result<Vec<db::Lesson>, String> {
+    if video_paths.is_empty() {
+        return Err("No video paths provided".to_string());
+    }
+
+    let mut paths: Vec<PathBuf> = video_paths.iter().map(PathBuf::from).collect();
+    parser::sort_video_paths(&mut paths);
+
+    let section_dir = {
+        let conn = state.conn.lock().map_err(|e| e.to_string())?;
+        let course_id = db::get_section_course_id(&conn, section_id).map_err(|e| e.to_string())?;
+        let course_folder = db::get_course_folder_path(&conn, course_id).map_err(|e| e.to_string())?;
+
+        if let Some(existing_video) = db::get_section_video_dir(&conn, section_id).map_err(|e| e.to_string())? {
+            PathBuf::from(existing_video)
+                .parent()
+                .map(|p| p.to_path_buf())
+                .unwrap_or_else(|| Path::new(&course_folder).to_path_buf())
+        } else {
+            let section_title = db::get_section_title(&conn, section_id).map_err(|e| e.to_string())?;
+            Path::new(&course_folder).join(&section_title)
+        }
+    };
+
+    if !section_dir.exists() {
+        std::fs::create_dir_all(&section_dir).map_err(|e| e.to_string())?;
+    }
+
+    let mut new_lessons: Vec<(String, String, u64)> = Vec::with_capacity(paths.len());
+    for path in &paths {
+        let filename = path.file_name().ok_or("Cannot resolve video filename")?;
+        let dest_path = section_dir.join(filename);
+        std::fs::copy(path, &dest_path).map_err(|e| e.to_string())?;
+        let path_str = dest_path.to_string_lossy().to_string();
+        let title = dest_path
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .map(|stem| parser::clean_lesson_title(stem))
+            .unwrap_or_else(|| "Untitled".to_string());
+        let duration_secs = parser::probe_video_duration(&dest_path);
+        new_lessons.push((title, path_str, duration_secs));
+    }
+
+    let conn = state.conn.lock().map_err(|e| e.to_string())?;
+    db::add_lessons_to_section(&conn, section_id, &new_lessons).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
 pub fn add_section(
     state: tauri::State<'_, DbState>,
     course_id: i64,

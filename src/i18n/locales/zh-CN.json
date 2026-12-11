@@ -430,7 +430,11 @@
     "folderPathInvalidChar": "文件名不能包含下列任何字符：\\/:*?<>|",
     "selectSectionFolder": "选择要添加的章节文件夹",
     "addingSection": "添加中...",
-    "sectionFolderAddFailed": "添加章节失败"
+    "sectionFolderAddFailed": "添加章节失败",
+    "addVideosToSection": "为本章节添加视频",
+    "selectVideosToAdd": "选择要添加的视频文件",
+    "videosAdded": "视频已添加",
+    "videosAddFailed": "添加视频失败"
   },
   "courseCard": {
     "UnknownAuthor":"未知作者",

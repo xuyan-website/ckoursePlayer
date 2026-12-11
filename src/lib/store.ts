@@ -101,6 +101,13 @@ export async function batchReplaceSectionVideos(
   return invoke<Lesson[]>("batch_replace_section_videos", { sectionId, videoPaths });
 }
 
+export async function addLessonsToSection(
+  sectionId: number,
+  videoPaths: string[],
+): Promise<Lesson[]> {
+  return invoke<Lesson[]>("add_lessons_to_section", { sectionId, videoPaths });
+}
+
 export async function deleteLesson(lessonId: number): Promise<void> {
   return invoke("delete_lesson", { lessonId });
 }

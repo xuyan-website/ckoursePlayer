@@ -49,6 +49,7 @@ import {
   updateLessonTitle as storeUpdateLessonTitle,
   updateLessonVideoPath as storeUpdateLessonVideoPath,
   batchReplaceSectionVideos as storeBatchReplaceSectionVideos,
+  addLessonsToSection as storeAddLessonsToSection,
   deleteLesson as storeDeleteLesson,
   deleteSection as storeDeleteSection,
   addSectionFromFolder as storeAddSectionFromFolder,
@@ -275,6 +276,31 @@ export function CourseEditPanel({
         });
       } catch {
         toast.error(t("courseEdit.batchVideoReplaceFailed"));
+      }
+    },
+    [t],
+  );
+
+  const handleAddLessonsToSection = useCallback(
+    async (sectionId: number) => {
+      const selected = await open({
+        multiple: true,
+        title: t("courseEdit.selectVideosToAdd"),
+        filters: [{ name: t("courseEdit.videoFile"), extensions: videoExtensions }],
+      });
+      if (!selected || !Array.isArray(selected) || selected.length === 0) return;
+      try {
+        const newLessons = await storeAddLessonsToSection(sectionId, selected as string[]);
+        setLocalSections((prev) =>
+          prev.map((s) =>
+            s.id !== sectionId ? s : { ...s, lessons: [...s.lessons, ...newLessons] },
+          ),
+        );
+        toast.success(t("courseEdit.videosAdded"), {
+          description: t("courseEdit.batchVideoReplacedDesc", { count: newLessons.length }),
+        });
+      } catch {
+        toast.error(t("courseEdit.videosAddFailed"));
       }
     },
     [t],
@@ -756,6 +782,7 @@ export function CourseEditPanel({
                   onLessonTitleChange={handleLessonTitleChange}
                   onLessonVideoReplace={handleLessonVideoReplace}
                   onBatchVideoReplace={handleBatchVideoReplace}
+                  onAddLessonsToSection={handleAddLessonsToSection}
                   onDeleteLesson={handleDeleteLesson}
                   onDeleteSection={handleDeleteSection}
                 />
@@ -775,6 +802,7 @@ function SortableSection({
   onLessonTitleChange,
   onLessonVideoReplace,
   onBatchVideoReplace,
+  onAddLessonsToSection,
   onDeleteLesson,
   onDeleteSection,
 }: {
@@ -784,6 +812,7 @@ function SortableSection({
   onLessonTitleChange: (sectionId: number, lessonId: number, newTitle: string) => void;
   onLessonVideoReplace: (sectionId: number, lessonId: number) => void;
   onBatchVideoReplace: (sectionId: number) => void;
+  onAddLessonsToSection: (sectionId: number) => void;
   onDeleteLesson: (sectionId: number, lessonId: number) => void;
   onDeleteSection: (sectionId: number) => void;
 }) {
@@ -833,6 +862,16 @@ function SortableSection({
           className="flex-1 font-sans text-sm font-medium text-foreground"
           inputClassName="flex-1 bg-transparent font-sans text-sm font-medium text-foreground focus:outline-none rounded px-1 py-0.5 border border-primary/30"
         />
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            onAddLessonsToSection(section.id);
+          }}
+          title={t("courseEdit.addVideosToSection")}
+          className="flex size-5 shrink-0 items-center justify-center rounded text-muted-foreground/40 opacity-0 transition-opacity hover:text-primary group-hover/section:opacity-100"
+        >
+          <Plus className="size-3.5" weight="bold" />
+        </button>
         <button
           onClick={(e) => {
             e.stopPropagation();

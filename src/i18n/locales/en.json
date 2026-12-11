@@ -429,7 +429,11 @@
     "folderPathInvalidChar": "Folder names cannot contain any of these characters: \\/:*?<>|",
     "selectSectionFolder": "Select a folder to add as a section",
     "addingSection": "Adding...",
-    "sectionFolderAddFailed": "Failed to add section"
+    "sectionFolderAddFailed": "Failed to add section",
+    "addVideosToSection": "Add videos to this section",
+    "selectVideosToAdd": "Select video files to add",
+    "videosAdded": "Videos added",
+    "videosAddFailed": "Failed to add videos"
   },
   "courseCard": {
     "UnknownAuthor":"Unknown author",

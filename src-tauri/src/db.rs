@@ -1,4 +1,4 @@
-use rusqlite::{params, params_from_iter, types::Value as SqlValue, types::ValueRef, Connection, Result as SqlResult};
+use rusqlite::{params, params_from_iter, types::Value as SqlValue, types::ValueRef, Connection, OptionalExtension, Result as SqlResult};
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 use std::sync::Mutex;
@@ -1122,6 +1122,31 @@ pub fn update_section_title(conn: &Connection, section_id: i64, title: &str) -> 
     Ok(())
 }
 
+pub fn get_section_title(conn: &Connection, section_id: i64) -> SqlResult<String> {
+    conn.query_row(
+        "SELECT title FROM sections WHERE id = ?1",
+        params![section_id],
+        |row| row.get(0),
+    )
+}
+
+pub fn get_section_course_id(conn: &Connection, section_id: i64) -> SqlResult<i64> {
+    conn.query_row(
+        "SELECT course_id FROM sections WHERE id = ?1",
+        params![section_id],
+        |row| row.get(0),
+    )
+}
+
+pub fn get_section_video_dir(conn: &Connection, section_id: i64) -> SqlResult<Option<String>> {
+    conn.query_row(
+        "SELECT video_path FROM lessons WHERE section_id = ?1 ORDER BY sort_order LIMIT 1",
+        params![section_id],
+        |row| row.get::<_, String>(0),
+    )
+    .optional()
+}
+
 pub fn update_lesson_title(conn: &Connection, lesson_id: i64, title: &str) -> SqlResult<()> {
     conn.execute(
         "UPDATE lessons SET title = ?1 WHERE id = ?2",
@@ -1159,6 +1184,41 @@ pub fn replace_section_lessons(
             "INSERT INTO lessons (section_id, title, video_path, sort_order, completed, is_last_watched, duration)
              VALUES (?1, ?2, ?3, ?4, 0, 0, ?5)",
             params![section_id, title, video_path, i as i64, duration_mins],
+        )?;
+        let lesson_id = conn.last_insert_rowid();
+        results.push(Lesson {
+            id: lesson_id,
+            title: title.clone(),
+            duration: duration_mins,
+            completed: false,
+            is_last_watched: false,
+            video_path: video_path.clone(),
+            last_position: 0.0,
+            favorited: false,
+        });
+    }
+    Ok(results)
+}
+
+pub fn add_lessons_to_section(
+    conn: &Connection,
+    section_id: i64,
+    new_lessons: &[(String, String, u64)],
+) -> SqlResult<Vec<Lesson>> {
+    let max_order: i64 = conn.query_row(
+        "SELECT COALESCE(MAX(sort_order), -1) FROM lessons WHERE section_id = ?1",
+        params![section_id],
+        |row| row.get(0),
+    )?;
+
+    let mut results = Vec::with_capacity(new_lessons.len());
+    for (i, (title, video_path, duration_secs)) in new_lessons.iter().enumerate() {
+        let duration_mins = (*duration_secs / 60) as i64;
+        let sort_order = max_order + 1 + i as i64;
+        conn.execute(
+            "INSERT INTO lessons (section_id, title, video_path, sort_order, completed, is_last_watched, duration)
+             VALUES (?1, ?2, ?3, ?4, 0, 0, ?5)",
+            params![section_id, title, video_path, sort_order, duration_mins],
         )?;
         let lesson_id = conn.last_insert_rowid();
         results.push(Lesson {
