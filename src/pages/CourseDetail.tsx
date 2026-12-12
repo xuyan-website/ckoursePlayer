@@ -1059,23 +1059,6 @@ function CourseDetailInner({
     });
   }, [pendingTimestampNav, activeLesson, allLessons, course.id, onDataChange, guardAction]);
 
-  const handleOpenResource = async (path: string) => {
-    try {
-      console.log('openResource', path);
-      await openFile(path);
-    } catch (err) {
-      // Expected when the file was moved/deleted outside the app — debug-level.
-      console.debug("openPath failed", err);
-      reportError(err, "CourseDetail.handleOpenResource", {
-        path,
-        severity: "expected",
-      });
-      toast.error(t("courseDetail.couldntOpenResource"), {
-        description: t("courseDetail.fileMaybeMoved"),
-      });
-    }
-  };
-
   useEffect(() => {
     if (!activeLesson) {
       setLessonResources([]);
@@ -1646,31 +1629,7 @@ function CourseDetailInner({
                   </>
                 )}
 
-                {courseData.resources.length > 0 && (
-                  <div className="mt-2">
-                    <div className="mb-1.5 font-sans text-xs font-medium text-muted-foreground">
-                      {t("courseDetail.courseResources")}
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      {courseData.resources.map((resource) => {
-                        const Icon = resourceIcons[resource.type] || File;
-                        return (
-                          <button
-                            key={resource.id}
-                            onClick={() => handleOpenResource(resource.path)}
-                            className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-left transition-all duration-150 hover:scale-[1.02] hover:bg-secondary active:scale-[0.98]"
-                            style={{ transitionTimingFunction: SNAPPY }}
-                          >
-                            <Icon className="size-3.5 text-muted-foreground" />
-                            <span className="font-sans text-xs font-medium text-foreground">
-                              {resource.title}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
+
               </div>
             )}
 
